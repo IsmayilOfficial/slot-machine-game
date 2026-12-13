@@ -82,3 +82,22 @@ button:focus-visible { outline: 3px solid #b9a0ff; outline-offset: 3px; }
 @media (prefers-reduced-motion:reduce) {
   .win-celebration,.celebration-spark,.achievement-toast { animation:none; }
 }
+
+
+/* Lucky Slots 3.2 — daily rewards, theme and sound controls */
+.app-shell.emerald {
+  --bg:#071713; --panel:#0d211c; --panel2:#132c25; --line:#25463a;
+  --text:#eefbf4; --muted:#91ad9f; --gold:#e8c879; --purple:#67d6a1; --green:#83e4b0;
+  background:radial-gradient(ellipse at 50% -18%,#174b38 0%,var(--bg) 56%);
+}
+.daily-bonus-button { display:flex; flex-direction:column; gap:4px; align-items:flex-start; padding:9px 12px; border:1px solid color-mix(in srgb,var(--gold) 48%,var(--line)); border-radius:10px; color:var(--gold); background:color-mix(in srgb,var(--gold) 9%,var(--panel2)); cursor:pointer; text-align:left; transition:transform .18s,border-color .18s; }
+.daily-bonus-button:hover:not(:disabled) { transform:translateY(-1px); border-color:var(--gold); }
+.daily-bonus-button:disabled { opacity:.65; cursor:default; }
+.daily-bonus-button strong { font:700 9px 'DM Mono',monospace; letter-spacing:.8px; }
+.daily-bonus-button small { color:var(--muted); font-size:9px; }
+.settings-panel { padding:20px; border:1px solid var(--line); border-radius:20px; background:var(--panel); box-shadow:0 20px 65px #00000016; }
+.sound-setting-row { display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:11px; }
+.sound-setting-row strong { color:var(--gold); font:500 12px 'DM Mono',monospace; }
+.volume-slider { width:100%; margin:13px 0 7px; accent-color:var(--purple); cursor:pointer; }
+.settings-panel .panel-description { margin:5px 0 0; }
+@media (max-width:600px) { .daily-bonus-button { padding:8px 9px; } }
