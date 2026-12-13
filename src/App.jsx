@@ -100,8 +100,6 @@ function App() {
   const stopAutoSpin = useCallback(() => {
     setAutoSpin(false);
     clearTimeout(autoTimer.current);
-    clearTimeout(celebrationTimer.current);
-    clearTimeout(toastTimer.current);
   }, []);
 
   const settle = useCallback(() => {
@@ -159,6 +157,8 @@ function App() {
   useEffect(() => () => {
     clearInterval(spinInterval.current);
     clearTimeout(autoTimer.current);
+    clearTimeout(celebrationTimer.current);
+    clearTimeout(toastTimer.current);
   }, []);
 
   useEffect(() => {
