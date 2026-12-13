@@ -1,38 +1,44 @@
-# Lucky Slots 🎰
+# Lucky Slots 2.0 ✦
 
-A colorful casino-style slot machine built with React and Vite. The player starts with 1,000 coins, pays 10 coins per spin, and can win by matching two or three reel symbols. Payouts depend on the symbol: cherries are the cheapest win, sevens pay the jackpot.
+A polished, responsive slot-machine game built with React and Vite. This is a free-play entertainment project: coins are virtual and have no cash value.
 
 ## Features
 
-- Three animated slot reels
-- Four symbols: cherry, lemon, bell, and 7
-- Starting balance of 1,000 coins
-- 10-coin cost per spin
-- Symbol-based paytable (see below)
-- Winning reels highlighted, with a special animation for triple sevens
-- Animated reel spinning
-- Automatic spin-button disabling when coins are insufficient
-- Reset button that restores the 1,000-coin balance once the player can no longer afford a spin
-- Responsive casino-style interface
-- Beginner-friendly React code
+- Three animated reels and four classic symbols
+- Premium dark and light themes
+- Adjustable bets: 10, 20, 50, or 100 virtual coins
+- Quick-spin and auto-spin controls
+- Optional synthesized sound effects
+- Session dashboard with spins, win rate, wagered coins, and best win
+- Recent spin history
+- Local browser persistence for balance, settings, statistics, and history
+- Responsive layout, keyboard-visible focus states, and reduced-motion support
 
 ## Payouts
 
-Payouts live in `src/gameLogic.js` (`PAYTABLE`) and are paid on top of the balance after the 10-coin spin cost.
+Payouts are credited after the wager has been deducted. The table in `src/gameLogic.js` defines base payouts for a 10-coin wager; all payouts scale proportionally with the selected bet.
 
 | Symbol | 2 match | 3 match |
 | ------ | ------- | ------- |
-| 🍒     | 2       | 30      |
-| 🍋     | 3       | 60      |
-| 🔔     | 5       | 120     |
-| 7️⃣     | 7       | 300 (jackpot) |
+| 🍒 | 2 | 30 |
+| 🍋 | 3 | 60 |
+| 🔔 | 5 | 120 |
+| 7️⃣ | 7 | 300 (jackpot) |
 
-With uniformly random reels this works out to roughly a 103% return, so the balance drifts up and down instead of draining instantly.
+With four equally likely symbols on each of three independent reels, the expected payout is 8.765625 coins per 10-coin spin, or approximately **87.66% theoretical return**. This is a mathematical expectation, not a promise of results.
 
-## Project Structure
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Create a production build with `npm run build`.
+
+## Project structure
 
 ```text
-casino-slot-game/
 ├── index.html
 ├── package.json
 └── src/
