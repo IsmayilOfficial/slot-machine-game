@@ -2,8 +2,6 @@ export const SYMBOLS = ["🍒", "🍋", "🔔", "7️⃣"];
 export const SPIN_COST = 10;
 export const REEL_COUNT = 3;
 
-// Payouts scale with the symbol: cherries are the cheapest win, sevens pay the
-// jackpot. Two of a kind is a small consolation, three of a kind is a real win.
 export const PAYTABLE = {
   "🍒": { two: 2, three: 30 },
   "🍋": { two: 3, three: 60 },
@@ -21,7 +19,7 @@ export function spinReels() {
   return Array.from({ length: REEL_COUNT }, randomSymbol);
 }
 
-export function evaluateSpin(reels) {
+export function evaluateSpin(reels, wager = SPIN_COST) {
   const counts = reels.reduce((totals, symbol) => {
     totals[symbol] = (totals[symbol] || 0) + 1;
     return totals;
@@ -33,44 +31,27 @@ export function evaluateSpin(reels) {
   const matches = counts[bestSymbol] || 0;
 
   if (matches < 2) {
-    return {
-      tier: "none",
-      payout: 0,
-      message: "No match. Try again!",
-      winningIndexes: []
-    };
+    return { tier: "none", payout: 0, message: "No match this time. The next spin is yours.", winningIndexes: [] };
   }
 
   const winningIndexes = reels
-    .map((symbol, index) => (symbol === bestSymbol ? index : -1))
+    .map((symbol, index) => symbol === bestSymbol ? index : -1)
     .filter(index => index !== -1);
-
-  const isFullHouse = matches === REEL_COUNT;
-  const tier = isFullHouse
-    ? bestSymbol === JACKPOT_SYMBOL
-      ? "jackpot"
-      : "three"
+  const isTriple = matches === REEL_COUNT;
+  const tier = isTriple
+    ? bestSymbol === JACKPOT_SYMBOL ? "jackpot" : "three"
     : "two";
-  const payout = isFullHouse
-    ? PAYTABLE[bestSymbol].three
-    : PAYTABLE[bestSymbol].two;
+  const basePayout = isTriple ? PAYTABLE[bestSymbol].three : PAYTABLE[bestSymbol].two;
+  const payout = Math.round(basePayout * (wager / SPIN_COST));
 
   return {
     tier,
     payout,
-    message: describeWin(bestSymbol, payout, tier),
+    message: tier === "jackpot"
+      ? `JACKPOT! Three ${bestSymbol} — ${payout} coins!`
+      : isTriple
+        ? `Three ${bestSymbol} match! You won ${payout} coins!`
+        : `Two ${bestSymbol} match! You won ${payout} coins!`,
     winningIndexes
   };
-}
-
-function describeWin(symbol, payout, tier) {
-  if (tier === "jackpot") {
-    return `JACKPOT! Three ${symbol} pay ${payout} coins!`;
-  }
-
-  if (tier === "three") {
-    return `Three ${symbol} match! You won ${payout} coins!`;
-  }
-
-  return `Two ${symbol} match! You won ${payout} coins!`;
 }
