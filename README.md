@@ -43,6 +43,8 @@ With four equally likely symbols on each of three independent reels, all 64 outc
 
 ## Run locally
 
+Use Node.js 22.12 or newer.
+
 ```bash
 npm install
 npm run dev
