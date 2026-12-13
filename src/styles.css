@@ -29,3 +29,16 @@ button:focus-visible { outline: 3px solid #b9a0ff; outline-offset: 3px; }
 @media (max-width:780px) { .app-shell { padding-inline:18px; }.hero { padding:40px 0 27px; }.game-layout { grid-template-columns:1fr; max-width:560px; }.side-column { grid-template-columns:1fr 1fr; }.history-panel { grid-column:1/-1; } }
 @media (max-width:480px) { .topbar { height:68px; }.demo-label { font-size:8px; }.top-actions { gap:7px; }.hero { padding-top:34px; }.hero h1 { letter-spacing:-1.4px; }.machine-panel { padding:19px 14px; }.wallet strong { font-size:23px; }.reel-stage { padding-inline:8px; }.reel { font-size:42px; }.side-column { grid-template-columns:1fr; }.history-panel { grid-column:auto; }.footer { flex-wrap:wrap; justify-content:center; }.footer button { width:100%; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
+
+.achievements-panel { padding:20px; border:1px solid var(--line); border-radius:20px; background:linear-gradient(145deg,var(--panel),color-mix(in srgb,var(--panel) 90%,transparent)); box-shadow:0 20px 65px #00000016; }
+.achievement-list { display:grid; gap:8px; }
+.achievement-row { display:flex; align-items:center; gap:10px; min-height:55px; padding:9px 10px; border:1px solid var(--line); border-radius:11px; background:var(--panel2); opacity:.72; }
+.achievement-row.unlocked { border-color:color-mix(in srgb,var(--gold) 45%,var(--line)); opacity:1; background:color-mix(in srgb,var(--gold) 7%,var(--panel2)); }
+.achievement-icon { display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; border-radius:9px; color:var(--muted); background:var(--line); font-size:17px; }
+.achievement-row.unlocked .achievement-icon { color:var(--gold); background:color-mix(in srgb,var(--gold) 15%,var(--panel2)); }
+.achievement-copy { min-width:0; flex:1; }
+.achievement-copy strong,.achievement-copy small { display:block; }
+.achievement-copy strong { color:var(--text); font-size:11px; }
+.achievement-copy small { margin-top:3px; color:var(--muted); font-size:9px; }
+.achievement-progress { color:var(--muted); font:8px 'DM Mono',monospace; letter-spacing:.4px; white-space:nowrap; }
+.achievement-row.unlocked .achievement-progress { color:var(--green); }
