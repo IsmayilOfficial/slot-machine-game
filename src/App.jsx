@@ -1,53 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PAYTABLE, SPIN_COST, SYMBOLS, evaluateSpin, spinReels } from "./gameLogic";
+import { readSavedGame, writeSavedGame } from "./storage";
 
 const STARTING_BALANCE = 1000;
 const DAILY_BONUS = 250;
 const THEMES = ["dark", "light", "emerald"];
 const localDateKey = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; };
 const BET_OPTIONS = [10, 20, 50, 100];
-const STORAGE_KEY = "lucky-slots-v2";
 const freshStats = { spins: 0, wins: 0, jackpots: 0, totalWagered: 0, totalPayout: 0, bestWin: 0 };
-
-function readSavedGame() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
-
-    const safeNumber = (value, fallback = 0) =>
-      Number.isFinite(value) && value >= 0 ? value : fallback;
-    const rawStats = saved.stats && typeof saved.stats === "object" ? saved.stats : {};
-    const history = Array.isArray(saved.history)
-      ? saved.history.filter(item =>
-          item && typeof item === "object" &&
-          typeof item.id === "number" &&
-          typeof item.symbols === "string" &&
-          Number.isFinite(item.bet) && item.bet >= 0 &&
-          Number.isFinite(item.payout) && item.payout >= 0
-        ).slice(0, 8)
-      : [];
-
-    return {
-      balance: safeNumber(saved.balance, STARTING_BALANCE),
-      bet: BET_OPTIONS.includes(saved.bet) ? saved.bet : SPIN_COST,
-      theme: THEMES.includes(saved.theme) ? saved.theme : "dark",
-      dailyBonusDate: typeof saved.dailyBonusDate === "string" ? saved.dailyBonusDate : "",
-      volume: Number.isFinite(saved.volume) ? Math.min(100, Math.max(0, saved.volume)) : 65,
-      soundOn: saved.soundOn !== false,
-      stats: {
-        spins: safeNumber(rawStats.spins),
-        wins: safeNumber(rawStats.wins),
-        jackpots: safeNumber(rawStats.jackpots),
-        totalWagered: safeNumber(rawStats.totalWagered),
-        totalPayout: safeNumber(rawStats.totalPayout),
-        bestWin: safeNumber(rawStats.bestWin)
-      },
-      history
-    };
-  } catch {
-    return {};
-  }
-}
 
 function App() {
   const [saved] = useState(readSavedGame);
@@ -73,11 +33,12 @@ function App() {
   const spinRef = useRef(null);
   const celebrationTimer = useRef(null);
   const toastTimer = useRef(null);
+  const audioContextRef = useRef(null);
   const previousUnlockedRef = useRef(null);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ balance, bet, theme, soundOn, volume, dailyBonusDate, stats, history }));
+      writeSavedGame({ balance, bet, theme, soundOn, volume, dailyBonusDate, stats, history });
     } catch {
       // Storage may be unavailable or full; the current session still works.
     }
@@ -88,7 +49,9 @@ function App() {
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
-      const context = new AudioContextClass();
+      const context = audioContextRef.current || new AudioContextClass();
+      audioContextRef.current = context;
+      if (context.state === "suspended") context.resume().catch(() => {});
       const oscillator = context.createOscillator();
       const gain = context.createGain();
       oscillator.type = type;
@@ -169,6 +132,9 @@ function App() {
     clearTimeout(autoTimer.current);
     clearTimeout(celebrationTimer.current);
     clearTimeout(toastTimer.current);
+    if (audioContextRef.current && audioContextRef.current.state !== "closed") {
+      audioContextRef.current.close().catch(() => {});
+    }
   }, []);
 
   useEffect(() => {
@@ -205,6 +171,10 @@ function App() {
     if (!window.confirm("Reset your balance, statistics, and spin history? This cannot be undone.")) return;
     clearInterval(spinInterval.current);
     clearTimeout(autoTimer.current);
+    clearTimeout(celebrationTimer.current);
+    clearTimeout(toastTimer.current);
+    setCelebration("");
+    setAchievementToast("");
     setAutoSpin(false);
     setIsSpinning(false);
     setBalance(STARTING_BALANCE);
@@ -292,7 +262,7 @@ function App() {
 
           <div className={`reel-stage ${isSpinning ? "is-spinning" : ""} ${outcome.tier === "jackpot" ? "is-jackpot" : ""}`}>
             <div className="reel-lights"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-            <div className="reels" aria-label="Slot machine reels" aria-live="polite">
+            <div className="reels" aria-label="Slot machine reels" aria-live="off">
               {reels.map((symbol, index) => (
                 <div key={index} className={`reel ${isSpinning ? "spinning" : ""} ${winningIndexes.includes(index) ? "winner" : ""}`}>
                   <span>{symbol}</span>
