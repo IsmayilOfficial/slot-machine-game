@@ -9,7 +9,34 @@ const freshStats = { spins: 0, wins: 0, totalWagered: 0, bestWin: 0 };
 function readSavedGame() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    return saved && typeof saved === "object" ? saved : {};
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+
+    const safeNumber = (value, fallback = 0) =>
+      Number.isFinite(value) && value >= 0 ? value : fallback;
+    const rawStats = saved.stats && typeof saved.stats === "object" ? saved.stats : {};
+    const history = Array.isArray(saved.history)
+      ? saved.history.filter(item =>
+          item && typeof item === "object" &&
+          typeof item.id === "number" &&
+          typeof item.symbols === "string" &&
+          Number.isFinite(item.bet) && item.bet >= 0 &&
+          Number.isFinite(item.payout) && item.payout >= 0
+        ).slice(0, 8)
+      : [];
+
+    return {
+      balance: safeNumber(saved.balance, STARTING_BALANCE),
+      bet: BET_OPTIONS.includes(saved.bet) ? saved.bet : SPIN_COST,
+      theme: saved.theme === "light" ? "light" : "dark",
+      soundOn: saved.soundOn !== false,
+      stats: {
+        spins: safeNumber(rawStats.spins),
+        wins: safeNumber(rawStats.wins),
+        totalWagered: safeNumber(rawStats.totalWagered),
+        bestWin: safeNumber(rawStats.bestWin)
+      },
+      history
+    };
   } catch {
     return {};
   }
@@ -34,7 +61,11 @@ function App() {
   const spinRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ balance, bet, theme, soundOn, stats, history }));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ balance, bet, theme, soundOn, stats, history }));
+    } catch {
+      // Storage may be unavailable or full; the current session still works.
+    }
   }, [balance, bet, theme, soundOn, stats, history]);
 
   const playTone = useCallback((frequency = 440, duration = 0.09, type = "sine") => {
@@ -148,6 +179,7 @@ function App() {
   }, [autoSpin, isSpinning, balance, bet]);
 
   function resetGame() {
+    if (!window.confirm("Reset your balance, statistics, and spin history? This cannot be undone.")) return;
     clearInterval(spinInterval.current);
     clearTimeout(autoTimer.current);
     setAutoSpin(false);
