@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PAYTABLE, SPIN_COST, SYMBOLS, evaluateSpin, spinReels } from "./gameLogic";
 
 const STARTING_BALANCE = 1000;
+const DAILY_BONUS = 250;
+const THEMES = ["dark", "light", "emerald"];
+const localDateKey = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; };
 const BET_OPTIONS = [10, 20, 50, 100];
 const STORAGE_KEY = "lucky-slots-v2";
 const freshStats = { spins: 0, wins: 0, jackpots: 0, totalWagered: 0, bestWin: 0 };
@@ -27,7 +30,9 @@ function readSavedGame() {
     return {
       balance: safeNumber(saved.balance, STARTING_BALANCE),
       bet: BET_OPTIONS.includes(saved.bet) ? saved.bet : SPIN_COST,
-      theme: saved.theme === "light" ? "light" : "dark",
+      theme: THEMES.includes(saved.theme) ? saved.theme : "dark",
+      dailyBonusDate: typeof saved.dailyBonusDate === "string" ? saved.dailyBonusDate : "",
+      volume: Number.isFinite(saved.volume) ? Math.min(100, Math.max(0, saved.volume)) : 65,
       soundOn: saved.soundOn !== false,
       stats: {
         spins: safeNumber(rawStats.spins),
@@ -51,7 +56,9 @@ function App() {
   const [outcome, setOutcome] = useState({ tier: "idle", message: "Ready when you are. Good luck!" });
   const [isSpinning, setIsSpinning] = useState(false);
   const [winningIndexes, setWinningIndexes] = useState([]);
-  const [theme, setTheme] = useState(saved.theme === "light" ? "light" : "dark");
+  const [theme, setTheme] = useState(THEMES.includes(saved.theme) ? saved.theme : "dark");
+  const [dailyBonusDate, setDailyBonusDate] = useState(saved.dailyBonusDate || "");
+  const [volume, setVolume] = useState(Number.isFinite(saved.volume) ? Math.min(100, Math.max(0, saved.volume)) : 65);
   const [soundOn, setSoundOn] = useState(saved.soundOn !== false);
   const [quickSpin, setQuickSpin] = useState(false);
   const [autoSpin, setAutoSpin] = useState(false);
@@ -68,14 +75,14 @@ function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ balance, bet, theme, soundOn, stats, history }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ balance, bet, theme, soundOn, volume, dailyBonusDate, stats, history }));
     } catch {
       // Storage may be unavailable or full; the current session still works.
     }
-  }, [balance, bet, theme, soundOn, stats, history]);
+  }, [balance, bet, theme, soundOn, volume, dailyBonusDate, stats, history]);
 
   const playTone = useCallback((frequency = 440, duration = 0.09, type = "sine") => {
-    if (!soundOn) return;
+    if (!soundOn || volume === 0) return;
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
@@ -85,7 +92,7 @@ function App() {
       oscillator.type = type;
       oscillator.frequency.setValueAtTime(frequency, context.currentTime);
       gain.gain.setValueAtTime(0.0001, context.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.12 * (volume / 100), context.currentTime + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + duration);
       oscillator.connect(gain);
       gain.connect(context.destination);
@@ -95,7 +102,7 @@ function App() {
     } catch {
       // Audio is an enhancement; gameplay remains fully usable without it.
     }
-  }, [soundOn]);
+  }, [soundOn, volume]);
 
   const stopAutoSpin = useCallback(() => {
     setAutoSpin(false);
@@ -207,6 +214,14 @@ function App() {
   }
 
   const outOfCoins = balance < bet;
+  const bonusClaimedToday = dailyBonusDate === localDateKey();
+  function claimDailyBonus() {
+    if (bonusClaimedToday || isSpinning) return;
+    setBalance(current => current + DAILY_BONUS);
+    setDailyBonusDate(localDateKey());
+    setOutcome({ tier: "three", message: `Daily bonus claimed: +${DAILY_BONUS} virtual coins!` });
+    playTone(740, 0.18, "sine");
+  }
   const winRate = stats.spins ? Math.round((stats.wins / stats.spins) * 100) : 0;
   const achievements = [
     { icon: "✦", title: "First spin", detail: "Complete your first round", unlocked: stats.spins >= 1, progress: Math.min(stats.spins, 1), target: 1 },
@@ -242,7 +257,7 @@ function App() {
         <div className="top-actions">
           <span className="demo-label"><span /> FREE PLAY</span>
           <button className="icon-button" onClick={() => setSoundOn(value => !value)} aria-pressed={soundOn} aria-label={soundOn ? "Mute sound" : "Enable sound"} title={soundOn ? "Mute sound" : "Enable sound"}>{soundOn ? "♫" : "♪̸"}</button>
-          <button className="icon-button" onClick={() => setTheme(value => value === "dark" ? "light" : "dark")} aria-pressed={theme === "light"} aria-label="Toggle color theme" title="Toggle theme">{theme === "dark" ? "☼" : "☾"}</button>
+          <button className="icon-button" onClick={() => setTheme(value => THEMES[(THEMES.indexOf(value) + 1) % THEMES.length])} aria-label={`Change theme (current: ${theme})`} title={`Theme: ${theme} · click to change`}>{theme === "dark" ? "☼" : theme === "light" ? "☾" : "❋"}</button>
         </div>
       </header>
 
@@ -262,6 +277,10 @@ function App() {
           <div className="wallet">
             <div><span className="wallet-label">YOUR BALANCE</span><strong>{balance.toLocaleString()} <small>COINS</small></strong></div>
             <div className="wallet-icon">◈</div>
+            <button className="daily-bonus-button" onClick={claimDailyBonus} disabled={bonusClaimedToday || isSpinning}>
+              <strong>{bonusClaimedToday ? "✓ CLAIMED" : `+${DAILY_BONUS} FREE`}</strong>
+              <small>{bonusClaimedToday ? "Come back tomorrow" : "Daily coin bonus"}</small>
+            </button>
           </div>
 
           <div className={`reel-stage ${isSpinning ? "is-spinning" : ""} ${outcome.tier === "jackpot" ? "is-jackpot" : ""}`}>
@@ -313,6 +332,13 @@ function App() {
               <div className="stat-card"><span>COINS WAGERED</span><strong>{stats.totalWagered.toLocaleString()}</strong></div>
               <div className="stat-card"><span>BEST WIN</span><strong>{stats.bestWin.toLocaleString()}</strong></div>
             </div>
+          </section>
+
+          <section className="settings-panel">
+            <div className="panel-title"><div><span className="eyebrow">PERSONALIZE</span><h2>Sound settings</h2></div><span className="panel-icon">♫</span></div>
+            <div className="sound-setting-row"><label htmlFor="sound-volume">Sound volume</label><strong>{volume}%</strong></div>
+            <input id="sound-volume" className="volume-slider" type="range" min="0" max="100" step="5" value={volume} onChange={event => setVolume(Number(event.target.value))} />
+            <p className="panel-description">{soundOn ? "Sound effects are enabled." : "Sound effects are muted."} Volume is saved on this device.</p>
           </section>
 
           <section className="payout-panel">

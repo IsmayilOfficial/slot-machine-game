@@ -1,21 +1,22 @@
-# Lucky Slots 3.1 ✦
+# Lucky Slots 3.2 ✦
 
 A polished, responsive slot-machine game built with React and Vite. This is a free-play entertainment project: coins are virtual and have no cash value.
 
 ## Features
 
 - Three animated reels, win celebrations, and four classic symbols
-- Premium dark and light themes
+- Three premium themes: midnight dark, clean light, and emerald lounge
 - Adjustable bets: 10, 20, 50, or 100 virtual coins
 - Quick-spin and auto-spin controls
-- Optional synthesized sound effects
+- Optional synthesized sound effects with adjustable volume
 - Animated win and jackpot celebration moments
 - Achievement unlock toast notifications
 - Refined small-screen controls and reel motion
 - Session dashboard with spins, win rate, wagered coins, and best win
 - Achievement milestones for spins, wins, and jackpot progress
 - Recent spin history
-- Local browser persistence for balance, settings, statistics, and history
+- Daily +250 virtual-coin bonus (claimable once per local calendar day)
+- Local browser persistence for balance, bonus claim date, sound volume, settings, statistics, and history
 - Responsive layout, keyboard-visible focus states, and reduced-motion support
 
 ## Payouts
