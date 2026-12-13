@@ -7,7 +7,7 @@ const THEMES = ["dark", "light", "emerald"];
 const localDateKey = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; };
 const BET_OPTIONS = [10, 20, 50, 100];
 const STORAGE_KEY = "lucky-slots-v2";
-const freshStats = { spins: 0, wins: 0, jackpots: 0, totalWagered: 0, bestWin: 0 };
+const freshStats = { spins: 0, wins: 0, jackpots: 0, totalWagered: 0, totalPayout: 0, bestWin: 0 };
 
 function readSavedGame() {
   try {
@@ -39,6 +39,7 @@ function readSavedGame() {
         wins: safeNumber(rawStats.wins),
         jackpots: safeNumber(rawStats.jackpots),
         totalWagered: safeNumber(rawStats.totalWagered),
+        totalPayout: safeNumber(rawStats.totalPayout),
         bestWin: safeNumber(rawStats.bestWin)
       },
       history
@@ -62,6 +63,7 @@ function App() {
   const [soundOn, setSoundOn] = useState(saved.soundOn !== false);
   const [quickSpin, setQuickSpin] = useState(false);
   const [autoSpin, setAutoSpin] = useState(false);
+  const [activeView, setActiveView] = useState("game");
   const [celebration, setCelebration] = useState("");
   const [achievementToast, setAchievementToast] = useState("");
   const [stats, setStats] = useState({ ...freshStats, ...(saved.stats || {}) });
@@ -121,6 +123,7 @@ function App() {
       wins: current.wins + (result.payout > 0 ? 1 : 0),
       jackpots: current.jackpots + (result.tier === "jackpot" ? 1 : 0),
       totalWagered: current.totalWagered + bet,
+      totalPayout: current.totalPayout + result.payout,
       bestWin: Math.max(current.bestWin, result.payout)
     }));
     setHistory(current => [{
@@ -256,6 +259,10 @@ function App() {
         </a>
         <div className="top-actions">
           <span className="demo-label"><span /> FREE PLAY</span>
+          <nav className="view-switch" aria-label="Main navigation">
+            <button className={activeView === "game" ? "active" : ""} onClick={() => setActiveView("game")} aria-pressed={activeView === "game"}>GAME</button>
+            <button className={activeView === "stats" ? "active" : ""} onClick={() => setActiveView("stats")} aria-pressed={activeView === "stats"}>STATS</button>
+          </nav>
           <button className="icon-button" onClick={() => setSoundOn(value => !value)} aria-pressed={soundOn} aria-label={soundOn ? "Mute sound" : "Enable sound"} title={soundOn ? "Mute sound" : "Enable sound"}>{soundOn ? "♫" : "♪̸"}</button>
           <button className="icon-button" onClick={() => setTheme(value => THEMES[(THEMES.indexOf(value) + 1) % THEMES.length])} aria-label={`Change theme (current: ${theme})`} title={`Theme: ${theme} · click to change`}>{theme === "dark" ? "☼" : theme === "light" ? "☾" : "❋"}</button>
         </div>
@@ -267,7 +274,7 @@ function App() {
         <p className="hero-copy">Three reels. One shot at the jackpot. All for fun.</p>
       </section>
 
-      <section className="game-layout">
+      <section className={`game-layout ${activeView === "stats" ? "view-hidden" : ""}`}>
         <div className="machine-panel">
           <div className="machine-heading">
             <div><span className="live-dot" /> <span className="eyebrow">LUCKY SLOTS · No. 001</span></div>
@@ -370,6 +377,35 @@ function App() {
           </section>
         </aside>
       </section>
+      {activeView === "stats" && (
+        <section className="statistics-screen" aria-labelledby="statistics-title">
+          <div className="statistics-heading">
+            <div><span className="eyebrow">YOUR PERFORMANCE</span><h2 id="statistics-title">Session statistics</h2><p>Every spin, payout and milestone in one place.</p></div>
+            <span className="statistics-mark">▥</span>
+          </div>
+          <div className="statistics-grid">
+            <article className="statistics-card"><span>TOTAL SPINS</span><strong>{stats.spins.toLocaleString()}</strong><small>Rounds completed</small></article>
+            <article className="statistics-card"><span>WIN RATE</span><strong>{winRate}<em>%</em></strong><small>{stats.wins.toLocaleString()} winning rounds</small></article>
+            <article className="statistics-card"><span>TOTAL WAGERED</span><strong>{stats.totalWagered.toLocaleString()}</strong><small>Virtual coins staked</small></article>
+            <article className="statistics-card"><span>TOTAL PAYOUT</span><strong>{stats.totalPayout.toLocaleString()}</strong><small>Virtual coins returned</small></article>
+            <article className="statistics-card"><span>NET RESULT</span><strong className={stats.totalPayout - stats.totalWagered >= 0 ? "positive-value" : "negative-value"}>{stats.totalPayout - stats.totalWagered >= 0 ? "+" : ""}{(stats.totalPayout - stats.totalWagered).toLocaleString()}</strong><small>Payout minus wagers</small></article>
+            <article className="statistics-card"><span>AVERAGE PAYOUT</span><strong>{stats.spins ? (stats.totalPayout / stats.spins).toFixed(1) : "0.0"}</strong><small>Per completed spin</small></article>
+            <article className="statistics-card"><span>BEST WIN</span><strong>{stats.bestWin.toLocaleString()}</strong><small>Highest single payout</small></article>
+            <article className="statistics-card"><span>JACKPOTS</span><strong>{stats.jackpots.toLocaleString()}</strong><small>Triple-seven hits</small></article>
+          </div>
+          <div className="statistics-lower">
+            <section className="statistics-subpanel">
+              <div className="panel-title"><div><span className="eyebrow">LATEST ROUNDS</span><h2>Spin history</h2></div><span className="history-count">{history.length} saved</span></div>
+              {history.length ? <div className="history-list">{history.map(item => <div className="history-row" key={item.id}><span className="history-reels">{item.symbols}</span><span className="history-bet">-{item.bet}</span><strong className={item.payout ? "positive" : ""}>{item.payout ? `+${item.payout}` : "—"}</strong></div>)}</div> : <div className="empty-history"><span>◷</span><p>Play a round to start your history.</p></div>}
+            </section>
+            <section className="statistics-subpanel">
+              <div className="panel-title"><div><span className="eyebrow">MILESTONES</span><h2>Achievements</h2></div><span className="history-count">{achievements.filter(item => item.unlocked).length}/4</span></div>
+              <div className="achievement-list">{achievements.map(item => <div className={item.unlocked ? "achievement-row unlocked" : "achievement-row"} key={item.title}><span className="achievement-icon" aria-hidden="true">{item.icon}</span><div className="achievement-copy"><strong>{item.title}</strong><small>{item.detail}</small></div><span className="achievement-progress">{item.unlocked ? "UNLOCKED" : `${item.progress}/${item.target}`}</span></div>)}</div>
+            </section>
+          </div>
+          <p className="statistics-footnote">Statistics are stored locally in this browser. Virtual coins have no cash value.</p>
+        </section>
+      )}
       <footer className="footer"><span>✦ LUCKY SLOTS</span><span>PLAY SMART. HAVE FUN.</span><button onClick={resetGame}>Reset session</button></footer>
     </main>
   );
