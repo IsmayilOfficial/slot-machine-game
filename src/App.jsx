@@ -79,10 +79,10 @@ function App() {
     } catch {
       // Storage may be unavailable or full; the current session still works.
     }
-  }, [balance, bet, theme, soundOn, stats, history]);
+  }, [balance, bet, theme, soundOn, volume, dailyBonusDate, stats, history]);
 
   const playTone = useCallback((frequency = 440, duration = 0.09, type = "sine") => {
-    if (!soundOn) return;
+    if (!soundOn || volume === 0) return;
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
