@@ -25,7 +25,7 @@ Payouts are credited after the wager has been deducted. The table in `src/gameLo
 | 🔔 | 5 | 120 |
 | 7️⃣ | 7 | 300 (jackpot) |
 
-With four equally likely symbols on each of three independent reels, the expected payout is 8.765625 coins per 10-coin spin, or approximately **87.66% theoretical return**. This is a mathematical expectation, not a promise of results.
+With four equally likely symbols on each of three independent reels, all 64 outcomes have a combined payout of 663 coins. The expected payout is 10.359375 coins per 10-coin spin, or approximately **103.59% theoretical return**. This is a mathematical expectation, not a promise of results.
 
 ## Run locally
 
@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-Create a production build with `npm run build`.
+Run the game-logic tests with `npm test` and create a production build with `npm run build`.
 
 ## Project structure
 
