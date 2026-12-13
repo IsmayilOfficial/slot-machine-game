@@ -4,6 +4,10 @@ A polished, responsive slot-machine game built with React and Vite. This is a fr
 
 ## Features
 
+- Dedicated Game / Stats navigation with an expanded performance dashboard
+- Total payouts, net session result, average payout, jackpot count, and full recent history
+- Backward-compatible local statistics migration for existing saved sessions
+
 - Three animated reels, win celebrations, and four classic symbols
 - Three premium themes: midnight dark, clean light, and emerald lounge
 - Adjustable bets: 10, 20, 50, or 100 virtual coins
