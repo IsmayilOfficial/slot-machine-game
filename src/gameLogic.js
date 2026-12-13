@@ -20,6 +20,16 @@ export function spinReels() {
 }
 
 export function evaluateSpin(reels, wager = SPIN_COST) {
+  if (!Array.isArray(reels) || reels.length !== REEL_COUNT) {
+    throw new TypeError(`A spin must contain exactly ${REEL_COUNT} reel symbols.`);
+  }
+  if (!reels.every(symbol => SYMBOLS.includes(symbol))) {
+    throw new RangeError("A spin contains an unknown symbol.");
+  }
+  if (!Number.isSafeInteger(wager) || wager <= 0) {
+    throw new RangeError("The wager must be a positive safe integer.");
+  }
+
   const counts = reels.reduce((totals, symbol) => {
     totals[symbol] = (totals[symbol] || 0) + 1;
     return totals;
