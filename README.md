@@ -13,7 +13,8 @@ A polished, responsive slot-machine game built with React and Vite. This is a fr
 - Achievement unlock toast notifications
 - Refined small-screen controls and reel motion
 - Session dashboard with spins, win rate, wagered coins, and best win
-- Achievement milestones for spins, wins, and jackpot progress\n- Recent spin history
+- Achievement milestones for spins, wins, and jackpot progress
+- Recent spin history
 - Local browser persistence for balance, settings, statistics, and history
 - Responsive layout, keyboard-visible focus states, and reduced-motion support
 
