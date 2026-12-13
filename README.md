@@ -1,8 +1,13 @@
-# Lucky Slots 3.2 ✦
+# Lucky Slots 4.0 ✦
 
 A polished, responsive slot-machine game built with React and Vite. This is a free-play entertainment project: coins are virtual and have no cash value.
 
 ## Features
+
+- Hardened game input validation and saved-session normalization
+- Backward-compatible storage migration with corrupt-data recovery
+- Dedicated storage tests for invalid, legacy, and quota-exceeded browser storage
+- Reused Web Audio context to reduce repeated audio resource creation
 
 - Dedicated Game / Stats navigation with an expanded performance dashboard
 - Total payouts, net session result, average payout, jackpot count, and full recent history
@@ -43,7 +48,7 @@ npm install
 npm run dev
 ```
 
-Run the game-logic tests with `npm test` and create a production build with `npm run build`.
+Run the game-logic and storage tests with `npm test` and create a production build with `npm run build`.
 
 ## Project structure
 

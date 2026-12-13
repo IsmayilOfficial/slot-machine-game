@@ -1,4 +1,4 @@
-name: Verify Lucky Slots
+name: Verify Lucky Slots 4.0
 
 on:
   pull_request:
