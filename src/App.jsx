@@ -1,144 +1,250 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  PAYTABLE,
-  SPIN_COST,
-  SYMBOLS,
-  evaluateSpin,
-  spinReels
-} from "./gameLogic";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PAYTABLE, SPIN_COST, SYMBOLS, evaluateSpin, spinReels } from "./gameLogic";
 
-const spinDuration = 1600;
-const spinTick = 100;
-const startingBalance = 1000;
+const STARTING_BALANCE = 1000;
+const BET_OPTIONS = [10, 20, 50, 100];
+const STORAGE_KEY = "lucky-slots-v2";
+const freshStats = { spins: 0, wins: 0, totalWagered: 0, bestWin: 0 };
+
+function readSavedGame() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+}
 
 function App() {
-  const [balance, setBalance] = useState(startingBalance);
+  const [saved] = useState(readSavedGame);
+  const [balance, setBalance] = useState(Number.isFinite(saved.balance) ? saved.balance : STARTING_BALANCE);
+  const [bet, setBet] = useState(BET_OPTIONS.includes(saved.bet) ? saved.bet : SPIN_COST);
   const [reels, setReels] = useState(spinReels);
-  const [outcome, setOutcome] = useState({
-    tier: "none",
-    message: "Good luck!"
-  });
+  const [outcome, setOutcome] = useState({ tier: "idle", message: "Ready when you are. Good luck!" });
   const [isSpinning, setIsSpinning] = useState(false);
   const [winningIndexes, setWinningIndexes] = useState([]);
+  const [theme, setTheme] = useState(saved.theme === "light" ? "light" : "dark");
+  const [soundOn, setSoundOn] = useState(saved.soundOn !== false);
+  const [quickSpin, setQuickSpin] = useState(false);
+  const [autoSpin, setAutoSpin] = useState(false);
+  const [stats, setStats] = useState({ ...freshStats, ...(saved.stats || {}) });
+  const [history, setHistory] = useState(Array.isArray(saved.history) ? saved.history.slice(0, 8) : []);
   const spinInterval = useRef(null);
+  const autoTimer = useRef(null);
+  const spinRef = useRef(null);
 
-  useEffect(() => () => clearInterval(spinInterval.current), []);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ balance, bet, theme, soundOn, stats, history }));
+  }, [balance, bet, theme, soundOn, stats, history]);
 
-  // Keep the wallet pure: one change per spin phase, never nested in a setter.
-  function changeBalance(amount) {
-    setBalance(current => current + amount);
-  }
-
-  function spin() {
-    if (isSpinning || balance < SPIN_COST) {
-      return;
+  const playTone = useCallback((frequency = 440, duration = 0.09, type = "sine") => {
+    if (!soundOn) return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = new AudioContextClass();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, context.currentTime);
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + duration + 0.02);
+      oscillator.onended = () => context.close();
+    } catch {
+      // Audio is an enhancement; gameplay remains fully usable without it.
     }
+  }, [soundOn]);
 
+  const stopAutoSpin = useCallback(() => {
+    setAutoSpin(false);
+    clearTimeout(autoTimer.current);
+  }, []);
+
+  const settle = useCallback(() => {
+    const finalReels = spinReels();
+    const result = evaluateSpin(finalReels, bet);
+    setReels(finalReels);
+    setWinningIndexes(result.winningIndexes);
+    setOutcome({ tier: result.tier, message: result.message });
+    setBalance(current => current + result.payout);
+    setStats(current => ({
+      spins: current.spins + 1,
+      wins: current.wins + (result.payout > 0 ? 1 : 0),
+      totalWagered: current.totalWagered + bet,
+      bestWin: Math.max(current.bestWin, result.payout)
+    }));
+    setHistory(current => [{
+      id: Date.now(),
+      symbols: finalReels.join(" "),
+      bet,
+      payout: result.payout,
+      tier: result.tier
+    }, ...current].slice(0, 8));
+    playTone(result.tier === "jackpot" ? 880 : result.payout > 0 ? 660 : 220, 0.22, "triangle");
+    setIsSpinning(false);
+  }, [bet, playTone]);
+
+  const spin = useCallback(() => {
+    if (isSpinning || balance < bet) return;
+    clearInterval(spinInterval.current);
     setIsSpinning(true);
     setWinningIndexes([]);
-    setOutcome({ tier: "none", message: "Spinning..." });
-    changeBalance(-SPIN_COST);
-
+    setOutcome({ tier: "spinning", message: "The reels are in motion…" });
+    setBalance(current => current - bet);
+    playTone(330, 0.08, "square");
     let ticks = 0;
-
+    const duration = quickSpin ? 520 : 1650;
+    const tick = quickSpin ? 75 : 100;
     spinInterval.current = setInterval(() => {
       setReels(spinReels());
-
-      ticks++;
-
-      if (ticks >= spinDuration / spinTick) {
+      ticks += 1;
+      if (ticks * tick >= duration) {
         clearInterval(spinInterval.current);
         settle();
       }
-    }, spinTick);
-  }
+    }, tick);
+  }, [balance, bet, isSpinning, quickSpin, playTone, settle]);
 
-  function settle() {
-    const finalReels = spinReels();
-    const { tier, message, payout, winningIndexes: matched } =
-      evaluateSpin(finalReels);
+  spinRef.current = spin;
 
-    setReels(finalReels);
-    setWinningIndexes(matched);
-    setOutcome({ tier, message });
-    changeBalance(payout);
-    setIsSpinning(false);
-  }
-
-  function resetBalance() {
+  useEffect(() => () => {
     clearInterval(spinInterval.current);
+    clearTimeout(autoTimer.current);
+  }, []);
+
+  useEffect(() => {
+    if (autoSpin && !isSpinning) {
+      if (balance < bet) {
+        setAutoSpin(false);
+        setOutcome({ tier: "idle", message: "Auto-spin stopped — not enough coins for this bet." });
+        return;
+      }
+      autoTimer.current = setTimeout(() => spinRef.current?.(), 650);
+    }
+    return () => clearTimeout(autoTimer.current);
+  }, [autoSpin, isSpinning, balance, bet]);
+
+  function resetGame() {
+    clearInterval(spinInterval.current);
+    clearTimeout(autoTimer.current);
+    setAutoSpin(false);
     setIsSpinning(false);
+    setBalance(STARTING_BALANCE);
+    setBet(SPIN_COST);
+    setStats({ ...freshStats });
+    setHistory([]);
     setWinningIndexes([]);
-    setOutcome({ tier: "none", message: "Fresh stack. Good luck!" });
-    setBalance(startingBalance);
+    setReels(spinReels());
+    setOutcome({ tier: "idle", message: "A fresh start. Make it count!" });
   }
 
-  const outOfCoins = !isSpinning && balance < SPIN_COST;
+  const outOfCoins = balance < bet;
+  const winRate = stats.spins ? Math.round((stats.wins / stats.spins) * 100) : 0;
 
   return (
-    <main className="machine">
-      <h1>Lucky Slots</h1>
-      <p className="subtitle">Give the reels a spin!</p>
+    <main className={`app-shell ${theme}`}>
+      <div className="ambient ambient-one" />
+      <div className="ambient ambient-two" />
+      <header className="topbar">
+        <a className="brand" href="#" aria-label="Lucky Slots home">
+          <span className="brand-mark">✦</span><span>LUCKY<span className="brand-accent">SLOTS</span></span>
+        </a>
+        <div className="top-actions">
+          <span className="demo-label"><span /> FREE PLAY</span>
+          <button className="icon-button" onClick={() => setSoundOn(value => !value)} aria-label={soundOn ? "Mute sound" : "Enable sound"} title={soundOn ? "Mute sound" : "Enable sound"}>{soundOn ? "♫" : "♪̸"}</button>
+          <button className="icon-button" onClick={() => setTheme(value => value === "dark" ? "light" : "dark")} aria-label="Toggle color theme" title="Toggle theme">{theme === "dark" ? "☼" : "☾"}</button>
+        </div>
+      </header>
 
-      <div className="balance" aria-live="polite">
-        Balance: <span>{balance}</span> coins
-      </div>
+      <section className="hero">
+        <p className="eyebrow">THE CLASSIC, REIMAGINED</p>
+        <h1>Make every spin <span>count.</span></h1>
+        <p className="hero-copy">Three reels. One shot at the jackpot. All for fun.</p>
+      </section>
 
-      <div className="reels" aria-label="Slot machine reels">
-        {reels.map((symbol, index) => {
-          const isWinner = winningIndexes.includes(index);
-          const isJackpot = isWinner && outcome.tier === "jackpot";
+      <section className="game-layout">
+        <div className="machine-panel">
+          <div className="machine-heading">
+            <div><span className="live-dot" /> <span className="eyebrow">LUCKY SLOTS · No. 001</span></div>
+            <span className="machine-status">{isSpinning ? "IN PLAY" : "READY"}</span>
+          </div>
 
-          return (
-            <div
-              key={index}
-              className={[
-                "reel",
-                isSpinning ? "spinning" : "",
-                isWinner ? "winner" : "",
-                isJackpot ? "jackpot" : ""
-              ].join(" ")}
-            >
-              {symbol}
+          <div className="wallet">
+            <div><span className="wallet-label">YOUR BALANCE</span><strong>{balance.toLocaleString()} <small>COINS</small></strong></div>
+            <div className="wallet-icon">◈</div>
+          </div>
+
+          <div className={`reel-stage ${isSpinning ? "is-spinning" : ""} ${outcome.tier === "jackpot" ? "is-jackpot" : ""}`}>
+            <div className="reel-lights"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+            <div className="reels" aria-label="Slot machine reels" aria-live="polite">
+              {reels.map((symbol, index) => (
+                <div key={index} className={`reel ${isSpinning ? "spinning" : ""} ${winningIndexes.includes(index) ? "winner" : ""}`}>
+                  <span>{symbol}</span>
+                </div>
+              ))}
             </div>
-          );
-        })}
-      </div>
+            <div className="payline"><span>◆</span> WIN LINE <span>◆</span></div>
+          </div>
 
-      <button onClick={spin} disabled={isSpinning || balance < SPIN_COST}>
-        Spin — {SPIN_COST} coins
-      </button>
+          <div className={`result-banner ${outcome.tier}`} aria-live="polite">
+            <span className="result-icon">{outcome.tier === "jackpot" ? "✦" : outcome.tier === "none" ? "◇" : "✧"}</span>
+            <span>{outcome.message}</span>
+          </div>
 
-      {outOfCoins ? (
-        <button className="reset" onClick={resetBalance}>
-          Reset to {startingBalance} coins
-        </button>
-      ) : null}
+          <div className="bet-area">
+            <div className="section-label"><span>SELECT YOUR BET</span><span>PER SPIN</span></div>
+            <div className="bet-options">
+              {BET_OPTIONS.map(amount => <button key={amount} className={bet === amount ? "bet-option selected" : "bet-option"} onClick={() => setBet(amount)} disabled={isSpinning || autoSpin}>{amount}</button>)}
+            </div>
+          </div>
 
-      <p className={`result ${outcome.tier}`} aria-live="polite">
-        {outcome.message}
-        {outOfCoins ? " You're out of coins!" : ""}
-      </p>
+          <button className="spin-button" onClick={spin} disabled={isSpinning || outOfCoins}>
+            <span className="spin-symbol">{isSpinning ? "◌" : "✦"}</span>
+            <span>{isSpinning ? "SPINNING…" : "SPIN THE REELS"}</span>
+            <small>{bet} COINS</small>
+          </button>
 
-      <table className="payouts">
-        <caption>Payouts</caption>
-        <thead>
-          <tr>
-            <th scope="col">Symbol</th>
-            <th scope="col">2 match</th>
-            <th scope="col">3 match</th>
-          </tr>
-        </thead>
-        <tbody>
-          {SYMBOLS.map(symbol => (
-            <tr key={symbol}>
-              <th scope="row">{symbol}</th>
-              <td>{PAYTABLE[symbol].two}</td>
-              <td>{PAYTABLE[symbol].three}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          <div className="game-options">
+            <button className={quickSpin ? "text-toggle active" : "text-toggle"} onClick={() => setQuickSpin(value => !value)} disabled={isSpinning}><span>»</span> Quick spin <b>{quickSpin ? "ON" : "OFF"}</b></button>
+            <button className={autoSpin ? "text-toggle active" : "text-toggle"} onClick={() => autoSpin ? stopAutoSpin() : setAutoSpin(true)} disabled={isSpinning && !autoSpin}><span>↻</span> Auto spin <b>{autoSpin ? "STOP" : "OFF"}</b></button>
+          </div>
+          {outOfCoins && <button className="reset-button" onClick={resetGame}>↻ &nbsp; RESET GAME</button>}
+          <p className="responsible-note">Entertainment only · Virtual coins have no cash value</p>
+        </div>
+
+        <aside className="side-column">
+          <section className="stats-panel">
+            <div className="panel-title"><div><span className="eyebrow">YOUR SESSION</span><h2>At a glance</h2></div><span className="panel-icon">▥</span></div>
+            <div className="stats-grid">
+              <div className="stat-card"><span>TOTAL SPINS</span><strong>{stats.spins}</strong></div>
+              <div className="stat-card"><span>WIN RATE</span><strong>{winRate}<small>%</small></strong></div>
+              <div className="stat-card"><span>COINS WAGERED</span><strong>{stats.totalWagered.toLocaleString()}</strong></div>
+              <div className="stat-card"><span>BEST WIN</span><strong>{stats.bestWin.toLocaleString()}</strong></div>
+            </div>
+          </section>
+
+          <section className="payout-panel">
+            <div className="panel-title"><div><span className="eyebrow">KNOW THE ODDS</span><h2>Prize table</h2></div><span className="panel-icon">♛</span></div>
+            <p className="panel-description">Payouts scale with your selected bet.</p>
+            <div className="payout-table">
+              <div className="payout-row payout-head"><span>SYMBOL</span><span>2 MATCH</span><span>3 MATCH</span></div>
+              {SYMBOLS.map(symbol => <div className="payout-row" key={symbol}><span className="payout-symbol">{symbol}</span><strong>{PAYTABLE[symbol].two * bet / SPIN_COST}</strong><strong className={symbol === "7️⃣" ? "gold-value" : ""}>{(PAYTABLE[symbol].three * bet / SPIN_COST).toLocaleString()}</strong></div>)}
+            </div>
+            <div className="jackpot-note"><span>✦</span><div><strong>TRIPLE SEVEN JACKPOT</strong><small>{(PAYTABLE["7️⃣"].three * bet / SPIN_COST).toLocaleString()} coins at your current bet</small></div></div>
+          </section>
+
+          <section className="history-panel">
+            <div className="panel-title"><div><span className="eyebrow">RECENT ACTIVITY</span><h2>Spin history</h2></div><span className="history-count">{history.length}/8</span></div>
+            {history.length ? <div className="history-list">{history.slice(0, 5).map(item => <div className="history-row" key={item.id}><span className="history-reels">{item.symbols}</span><span className="history-bet">-{item.bet}</span><strong className={item.payout ? "positive" : ""}>{item.payout ? `+${item.payout}` : "—"}</strong></div>)}</div> : <div className="empty-history"><span>◷</span><p>Your spins will appear here.</p></div>}
+          </section>
+        </aside>
+      </section>
+      <footer className="footer"><span>✦ LUCKY SLOTS</span><span>PLAY SMART. HAVE FUN.</span><button onClick={resetGame}>Reset session</button></footer>
     </main>
   );
 }
