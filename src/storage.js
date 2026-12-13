@@ -1,4 +1,4 @@
-import { SPIN_COST, SYMBOLS } from "./gameLogic";
+import { SPIN_COST, SYMBOLS } from "./gameLogic.js";
 
 export const STARTING_BALANCE = 1000;
 export const DAILY_BONUS = 250;
