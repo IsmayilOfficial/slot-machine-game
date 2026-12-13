@@ -55,11 +55,16 @@ function App() {
   const [soundOn, setSoundOn] = useState(saved.soundOn !== false);
   const [quickSpin, setQuickSpin] = useState(false);
   const [autoSpin, setAutoSpin] = useState(false);
+  const [celebration, setCelebration] = useState("");
+  const [achievementToast, setAchievementToast] = useState("");
   const [stats, setStats] = useState({ ...freshStats, ...(saved.stats || {}) });
   const [history, setHistory] = useState(Array.isArray(saved.history) ? saved.history.slice(0, 8) : []);
   const spinInterval = useRef(null);
   const autoTimer = useRef(null);
   const spinRef = useRef(null);
+  const celebrationTimer = useRef(null);
+  const toastTimer = useRef(null);
+  const previousUnlockedRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -95,6 +100,8 @@ function App() {
   const stopAutoSpin = useCallback(() => {
     setAutoSpin(false);
     clearTimeout(autoTimer.current);
+    clearTimeout(celebrationTimer.current);
+    clearTimeout(toastTimer.current);
   }, []);
 
   const settle = useCallback(() => {
@@ -119,6 +126,9 @@ function App() {
       tier: result.tier
     }, ...current].slice(0, 8));
     playTone(result.tier === "jackpot" ? 880 : result.payout > 0 ? 660 : 220, 0.22, "triangle");
+    setCelebration(result.tier === "jackpot" ? "jackpot" : result.payout > 0 ? "win" : "");
+    clearTimeout(celebrationTimer.current);
+    if (result.payout > 0) celebrationTimer.current = setTimeout(() => setCelebration(""), 1900);
     setIsSpinning(false);
   }, [bet, playTone]);
 
@@ -127,6 +137,7 @@ function App() {
     clearInterval(spinInterval.current);
     setIsSpinning(true);
     setWinningIndexes([]);
+    setCelebration("");
     setOutcome({ tier: "spinning", message: "The reels are in motion…" });
     setBalance(current => current - bet);
     playTone(330, 0.08, "square");
@@ -204,8 +215,24 @@ function App() {
     { icon: "7", title: "Lucky seven", detail: "Hit the triple-seven jackpot", unlocked: stats.jackpots >= 1, progress: Math.min(stats.jackpots, 1), target: 1 }
   ];
 
+  useEffect(() => {
+    const unlocked = achievements.filter(item => item.unlocked).map(item => item.title);
+    if (previousUnlockedRef.current === null) {
+      previousUnlockedRef.current = unlocked;
+      return;
+    }
+    const newlyUnlocked = unlocked.filter(title => !previousUnlockedRef.current.includes(title));
+    previousUnlockedRef.current = unlocked;
+    if (newlyUnlocked.length) {
+      setAchievementToast(newlyUnlocked[0]);
+      clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setAchievementToast(""), 3200);
+    }
+  }, [stats.spins, stats.wins, stats.jackpots]);
+
   return (
     <main className={`app-shell ${theme}`}>
+      {achievementToast && <div className="achievement-toast" role="status"><span>✦</span><div><strong>Achievement unlocked</strong><small>{achievementToast}</small></div><button onClick={() => setAchievementToast("")} aria-label="Dismiss notification">×</button></div>}
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       <header className="topbar">
@@ -253,6 +280,7 @@ function App() {
             <span className="result-icon">{outcome.tier === "jackpot" ? "✦" : outcome.tier === "none" ? "◇" : "✧"}</span>
             <span>{outcome.message}</span>
           </div>
+          {celebration && <div className={`win-celebration ${celebration}`} role="status"><span className="celebration-spark">✦</span><div><strong>{celebration === "jackpot" ? "JACKPOT!" : "NICE WIN!"}</strong><small>{celebration === "jackpot" ? "The lucky sevens are yours." : "A winning combination!"}</small></div><span className="celebration-spark">✦</span></div>}
 
           <div className="bet-area">
             <div className="section-label"><span>SELECT YOUR BET</span><span>PER SPIN</span></div>
