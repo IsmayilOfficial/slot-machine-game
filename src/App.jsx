@@ -118,6 +118,24 @@ function App() {
   }, []);
 
   useEffect(() => {
+    function handleKeyboard(event) {
+      if (event.code === "Escape" && autoSpin) {
+        stopAutoSpin();
+        return;
+      }
+      if (event.code !== "Space" || event.repeat) return;
+      const target = event.target;
+      if (target instanceof HTMLElement &&
+          (target.isContentEditable || /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(target.tagName))) return;
+      event.preventDefault();
+      spinRef.current?.();
+    }
+
+    window.addEventListener("keydown", handleKeyboard);
+    return () => window.removeEventListener("keydown", handleKeyboard);
+  }, [autoSpin, stopAutoSpin]);
+
+  useEffect(() => {
     if (autoSpin && !isSpinning) {
       if (balance < bet) {
         setAutoSpin(false);
@@ -156,8 +174,8 @@ function App() {
         </a>
         <div className="top-actions">
           <span className="demo-label"><span /> FREE PLAY</span>
-          <button className="icon-button" onClick={() => setSoundOn(value => !value)} aria-label={soundOn ? "Mute sound" : "Enable sound"} title={soundOn ? "Mute sound" : "Enable sound"}>{soundOn ? "♫" : "♪̸"}</button>
-          <button className="icon-button" onClick={() => setTheme(value => value === "dark" ? "light" : "dark")} aria-label="Toggle color theme" title="Toggle theme">{theme === "dark" ? "☼" : "☾"}</button>
+          <button className="icon-button" onClick={() => setSoundOn(value => !value)} aria-pressed={soundOn} aria-label={soundOn ? "Mute sound" : "Enable sound"} title={soundOn ? "Mute sound" : "Enable sound"}>{soundOn ? "♫" : "♪̸"}</button>
+          <button className="icon-button" onClick={() => setTheme(value => value === "dark" ? "light" : "dark")} aria-pressed={theme === "light"} aria-label="Toggle color theme" title="Toggle theme">{theme === "dark" ? "☼" : "☾"}</button>
         </div>
       </header>
 
@@ -199,7 +217,7 @@ function App() {
           <div className="bet-area">
             <div className="section-label"><span>SELECT YOUR BET</span><span>PER SPIN</span></div>
             <div className="bet-options">
-              {BET_OPTIONS.map(amount => <button key={amount} className={bet === amount ? "bet-option selected" : "bet-option"} onClick={() => setBet(amount)} disabled={isSpinning || autoSpin}>{amount}</button>)}
+              {BET_OPTIONS.map(amount => <button key={amount} className={bet === amount ? "bet-option selected" : "bet-option"} onClick={() => setBet(amount)} disabled={isSpinning || autoSpin} aria-pressed={bet === amount} aria-label={`Bet ${amount} coins`}>{amount}</button>)}
             </div>
           </div>
 
@@ -210,10 +228,11 @@ function App() {
           </button>
 
           <div className="game-options">
-            <button className={quickSpin ? "text-toggle active" : "text-toggle"} onClick={() => setQuickSpin(value => !value)} disabled={isSpinning}><span>»</span> Quick spin <b>{quickSpin ? "ON" : "OFF"}</b></button>
-            <button className={autoSpin ? "text-toggle active" : "text-toggle"} onClick={() => autoSpin ? stopAutoSpin() : setAutoSpin(true)} disabled={isSpinning && !autoSpin}><span>↻</span> Auto spin <b>{autoSpin ? "STOP" : "OFF"}</b></button>
+            <button className={quickSpin ? "text-toggle active" : "text-toggle"} onClick={() => setQuickSpin(value => !value)} disabled={isSpinning} aria-pressed={quickSpin}><span>»</span> Quick spin <b>{quickSpin ? "ON" : "OFF"}</b></button>
+            <button className={autoSpin ? "text-toggle active" : "text-toggle"} onClick={() => autoSpin ? stopAutoSpin() : setAutoSpin(true)} disabled={isSpinning && !autoSpin} aria-pressed={autoSpin}><span>↻</span> Auto spin <b>{autoSpin ? "STOP" : "OFF"}</b></button>
           </div>
           {outOfCoins && <button className="reset-button" onClick={resetGame}>↻ &nbsp; RESET GAME</button>}
+          <p className="keyboard-hint">SPACE TO SPIN <span>·</span> ESC TO STOP AUTO-SPIN</p>
           <p className="responsible-note">Entertainment only · Virtual coins have no cash value</p>
         </div>
 
