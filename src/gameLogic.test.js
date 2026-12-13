@@ -47,3 +47,29 @@ test("exhaustive 64-outcome RTP matches the paytable", () => {
   assert.equal(totalPayout, 663);
   assert.equal(totalPayout / (SYMBOLS.length ** 3 * SPIN_COST), 1.0359375);
 });
+
+
+test("rejects malformed reel arrays", () => {
+  assert.throws(() => evaluateSpin(["🍒", "🍋"]), TypeError);
+  assert.throws(() => evaluateSpin("🍒 🍋 🔔"), TypeError);
+  assert.throws(() => evaluateSpin(["🍒", "🍋", "🔔", "7️⃣"]), TypeError);
+});
+
+test("rejects unknown reel symbols", () => {
+  assert.throws(() => evaluateSpin(["🍒", "💎", "🔔"]), RangeError);
+});
+
+test("rejects invalid wagers instead of silently producing invalid payouts", () => {
+  for (const wager of [0, -10, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => evaluateSpin(["🍒", "🍒", "🍋"], wager), RangeError);
+  }
+});
+
+test("spinReels always creates exactly three supported symbols", async () => {
+  const { spinReels } = await import("./gameLogic.js");
+  for (let round = 0; round < 100; round += 1) {
+    const reels = spinReels();
+    assert.equal(reels.length, 3);
+    assert.ok(reels.every(symbol => SYMBOLS.includes(symbol)));
+  }
+});
