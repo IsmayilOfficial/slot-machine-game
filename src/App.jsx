@@ -4,7 +4,7 @@ import { PAYTABLE, SPIN_COST, SYMBOLS, evaluateSpin, spinReels } from "./gameLog
 const STARTING_BALANCE = 1000;
 const BET_OPTIONS = [10, 20, 50, 100];
 const STORAGE_KEY = "lucky-slots-v2";
-const freshStats = { spins: 0, wins: 0, totalWagered: 0, bestWin: 0 };
+const freshStats = { spins: 0, wins: 0, jackpots: 0, totalWagered: 0, bestWin: 0 };
 
 function readSavedGame() {
   try {
@@ -32,6 +32,7 @@ function readSavedGame() {
       stats: {
         spins: safeNumber(rawStats.spins),
         wins: safeNumber(rawStats.wins),
+        jackpots: safeNumber(rawStats.jackpots),
         totalWagered: safeNumber(rawStats.totalWagered),
         bestWin: safeNumber(rawStats.bestWin)
       },
@@ -106,6 +107,7 @@ function App() {
     setStats(current => ({
       spins: current.spins + 1,
       wins: current.wins + (result.payout > 0 ? 1 : 0),
+      jackpots: current.jackpots + (result.tier === "jackpot" ? 1 : 0),
       totalWagered: current.totalWagered + bet,
       bestWin: Math.max(current.bestWin, result.payout)
     }));
@@ -195,6 +197,12 @@ function App() {
 
   const outOfCoins = balance < bet;
   const winRate = stats.spins ? Math.round((stats.wins / stats.spins) * 100) : 0;
+  const achievements = [
+    { icon: "✦", title: "First spin", detail: "Complete your first round", unlocked: stats.spins >= 1, progress: Math.min(stats.spins, 1), target: 1 },
+    { icon: "↻", title: "Getting started", detail: "Play 10 rounds", unlocked: stats.spins >= 10, progress: Math.min(stats.spins, 10), target: 10 },
+    { icon: "♛", title: "On a roll", detail: "Win 5 rounds", unlocked: stats.wins >= 5, progress: Math.min(stats.wins, 5), target: 5 },
+    { icon: "7", title: "Lucky seven", detail: "Hit the triple-seven jackpot", unlocked: stats.jackpots >= 1, progress: Math.min(stats.jackpots, 1), target: 1 }
+  ];
 
   return (
     <main className={`app-shell ${theme}`}>
@@ -287,6 +295,19 @@ function App() {
               {SYMBOLS.map(symbol => <div className="payout-row" key={symbol}><span className="payout-symbol">{symbol}</span><strong>{PAYTABLE[symbol].two * bet / SPIN_COST}</strong><strong className={symbol === "7️⃣" ? "gold-value" : ""}>{(PAYTABLE[symbol].three * bet / SPIN_COST).toLocaleString()}</strong></div>)}
             </div>
             <div className="jackpot-note"><span>✦</span><div><strong>TRIPLE SEVEN JACKPOT</strong><small>{(PAYTABLE["7️⃣"].three * bet / SPIN_COST).toLocaleString()} coins at your current bet</small></div></div>
+          </section>
+
+          <section className="achievements-panel">
+            <div className="panel-title"><div><span className="eyebrow">KEEP PLAYING</span><h2>Achievements</h2></div><span className="history-count">{achievements.filter(item => item.unlocked).length}/4 unlocked</span></div>
+            <div className="achievement-list">
+              {achievements.map(item => (
+                <div className={item.unlocked ? "achievement-row unlocked" : "achievement-row"} key={item.title}>
+                  <span className="achievement-icon" aria-hidden="true">{item.icon}</span>
+                  <div className="achievement-copy"><strong>{item.title}</strong><small>{item.detail}</small></div>
+                  <span className="achievement-progress">{item.unlocked ? "UNLOCKED" : `${item.progress}/${item.target}`}</span>
+                </div>
+              ))}
+            </div>
           </section>
 
           <section className="history-panel">
