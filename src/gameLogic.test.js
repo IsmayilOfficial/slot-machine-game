@@ -73,3 +73,62 @@ test("spinReels always creates exactly three supported symbols", async () => {
     assert.ok(reels.every(symbol => SYMBOLS.includes(symbol)));
   }
 });
+
+test("applies winning streak multipliers and resets streak on a loss", async () => {
+  const { computeRoundOutcome, getStreakMultiplier } = await import("./gameLogic.js");
+  assert.equal(getStreakMultiplier(0), 1);
+  assert.equal(getStreakMultiplier(1), 1);
+  assert.equal(getStreakMultiplier(2), 1.25);
+  assert.equal(getStreakMultiplier(3), 1.5);
+  assert.equal(getStreakMultiplier(5), 2);
+
+  const winStreak3 = computeRoundOutcome({
+    reels: ["🔔", "🔔", "🍒"],
+    bet: 20,
+    currentStreak: 2,
+    currentBestStreak: 2
+  });
+  assert.equal(winStreak3.basePayout, 10);
+  assert.equal(winStreak3.streakMultiplier, 1.5);
+  assert.equal(winStreak3.payout, 15);
+  assert.equal(winStreak3.bonusPayout, 5);
+  assert.equal(winStreak3.nextStreak, 3);
+  assert.equal(winStreak3.nextBestStreak, 3);
+
+  const miss = computeRoundOutcome({
+    reels: ["🍒", "🍋", "🔔"],
+    bet: 20,
+    currentStreak: 3,
+    currentBestStreak: 3
+  });
+  assert.equal(miss.payout, 0);
+  assert.equal(miss.nextStreak, 0);
+  assert.equal(miss.nextBestStreak, 3);
+});
+
+test("awards free spins on triple match and jackpot", async () => {
+  const { computeRoundOutcome, evaluateFreeSpinsAward, FREE_SPINS_ON_JACKPOT, FREE_SPINS_ON_THREE_MATCH } = await import("./gameLogic.js");
+  assert.equal(evaluateFreeSpinsAward("none"), 0);
+  assert.equal(evaluateFreeSpinsAward("two"), 0);
+  assert.equal(evaluateFreeSpinsAward("three"), FREE_SPINS_ON_THREE_MATCH);
+  assert.equal(evaluateFreeSpinsAward("jackpot"), FREE_SPINS_ON_JACKPOT);
+
+  const triple = computeRoundOutcome({ reels: ["🍋", "🍋", "🍋"], bet: 10, isFreeSpin: true });
+  assert.equal(triple.freeSpinsAwarded, 3);
+  assert.equal(triple.isFreeSpin, true);
+  assert.match(triple.message, /free spins/i);
+});
+
+test("builds all 8 achievement milestones with accurate progress", async () => {
+  const { buildAchievements } = await import("./gameLogic.js");
+  const list = buildAchievements(
+    { spins: 12, wins: 6, jackpots: 0 },
+    { bestStreak: 3, threeMatchWins: 1, freeSpinsEarned: 6 }
+  );
+  assert.equal(list.length, 8);
+  assert.equal(list.find(a => a.id === "hot-streak").unlocked, true);
+  assert.equal(list.find(a => a.id === "triple-threat").unlocked, true);
+  assert.equal(list.find(a => a.id === "bonus-hunter").unlocked, true);
+  assert.equal(list.find(a => a.id === "lucky-seven").unlocked, false);
+});
+

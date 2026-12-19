@@ -88,3 +88,24 @@ test("writes saved sessions and gracefully handles storage failures", () => {
   const blockedStorage = { setItem() { throw new Error("quota exceeded"); } };
   assert.equal(writeSavedGame({ balance: 500 }, blockedStorage), false);
 });
+
+test("normalizes streak, free spins, and bankroll history safely", () => {
+  const saved = normalizeSavedGame({
+    balance: 1120,
+    streak: 4,
+    bestStreak: 2,
+    freeSpins: 3,
+    freeSpinsEarned: 5,
+    freeSpinsUsed: 2,
+    threeMatchWins: 1,
+    bankrollHistory: [1000, -50, "bad", 1050, 1120]
+  });
+  assert.equal(saved.streak, 4);
+  assert.equal(saved.bestStreak, 4);
+  assert.equal(saved.freeSpins, 3);
+  assert.equal(saved.freeSpinsEarned, 5);
+  assert.equal(saved.freeSpinsUsed, 2);
+  assert.equal(saved.threeMatchWins, 1);
+  assert.deepEqual(saved.bankrollHistory, [1000, 1050, 1120]);
+});
+
