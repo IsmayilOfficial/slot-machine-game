@@ -2,6 +2,12 @@
 
 A polished, responsive three-reel slot-machine web app built with React 19 and Vite. Lucky Slots 4.0 is a **free-play entertainment experience**: virtual coins have no cash value, and all session state, statistics, and preferences are persisted locally in your browser.
 
+## Languages & Technologies
+
+| <img src="docs/icons/javascript.svg" width="44" height="44" alt="JavaScript" /> | <img src="docs/icons/react.svg" width="44" height="44" alt="React" /> | <img src="docs/icons/vite.svg" width="44" height="44" alt="Vite" /> | <img src="docs/icons/html5.svg" width="44" height="44" alt="HTML5" /> | <img src="docs/icons/css3.svg" width="44" height="44" alt="CSS3" /> | <img src="docs/icons/svg.svg" width="44" height="44" alt="SVG" /> | <img src="docs/icons/nodejs.svg" width="44" height="44" alt="Node.js" /> |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **JavaScript** | **React 19** | **Vite 8** | **HTML5** | **CSS3** | **SVG** | **Node.js** |
+
 ---
 
 ## Gameplay Videos
@@ -136,13 +142,19 @@ The development server runs at `http://localhost:3000`.
 
 ```text
 ├── docs/
+│   ├── icons/                  # Language and technology icons used in this README
 │   └── media/                  # Recorded gameplay videos (.mp4/.gif) and screenshots (.png)
 ├── index.html                  # App entry HTML and metadata
 ├── package.json                # Scripts and React/Vite dependencies
 ├── vite.config.js              # Vite configuration (React plugin, port 3000)
 └── src/
-    ├── App.jsx                 # Main game UI, audio, themes, achievements, and stats view
-    ├── gameLogic.js            # Reel RNG, paytable, and spin evaluation logic
+    ├── components/
+    │   ├── BankrollChart.jsx   # Interactive SVG balance trend chart
+    │   ├── ConfettiBurst.jsx   # GPU-composited win and jackpot particles
+    │   └── SlotSymbols.jsx     # Custom illustrated SVG reel symbols
+    ├── App.jsx                 # Main game UI, staggered reels, streaks, free spins, and stats
+    ├── audio.js                # Reusable Web Audio API synthesizer for slot sound effects
+    ├── gameLogic.js            # Reel RNG, paytable, streaks, free spins, and achievements
     ├── gameLogic.test.js       # Unit and exhaustive 64-outcome RTP tests
     ├── main.jsx                # React root mount
     ├── storage.js              # Safe localStorage persistence and session normalization

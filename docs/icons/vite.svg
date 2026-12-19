@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" role="img" aria-label="Vite">
+  <rect width="64" height="64" rx="14" fill="#1A152E"/>
+  <defs>
+    <linearGradient id="vg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#41D1FF"/>
+      <stop offset="100%" stop-color="#BD34FE"/>
+    </linearGradient>
+    <linearGradient id="vg2" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#FFEA83"/>
+      <stop offset="100%" stop-color="#FFA800"/>
+    </linearGradient>
+  </defs>
+  <path d="M51 17 33.4 49.4c-.6 1.1-2.2 1.1-2.8 0L13 17c-.7-1.2.4-2.6 1.7-2.4l17.3 3.1c.2 0 .4 0 .6 0l16.7-3.1c1.3-.2 2.4 1.2 1.7 2.4z" fill="url(#vg1)"/>
+  <path d="M39.8 11.5 27.6 13.9c-.4.1-.7.4-.7.8l-.8 13.1c0 .5.5.9 1 .8l3.4-.8c.6-.1 1.1.4 1 1l-1 4.9c-.1.6.4 1.1 1 .9l2.1-.6c.6-.2 1.1.3 1 .9l-1.6 7.8c-.2.8.9 1.2 1.3.5l.3-.5 10.6-21.1c.3-.6-.2-1.3-.9-1.2l-3.6.7c-.6.1-1.1-.4-1-1l2.3-8.1c.2-.6-.4-1.2-1-1.1z" fill="url(#vg2)"/>
+</svg>
